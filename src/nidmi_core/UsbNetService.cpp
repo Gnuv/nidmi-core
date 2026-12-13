@@ -138,6 +138,7 @@ volatile uint32_t s_coeurUsbd[2] = {0, 0};  // nos appels differes executes, par
 volatile int8_t s_coeurEpingle = -1;       // coeur de la tache usbd epinglee, -1 : flottante
 bool s_epinglageDemande = false;
 TaskHandle_t s_usbdEpinglee = nullptr;
+UBaseType_t s_usbdPriority = configMAX_PRIORITIES - 1;   // setTaskPriority
 
 // Pile et TCB STATIQUES : la creation ne peut pas manquer de place, il n'y a
 // donc pas de chemin d'echec a gerer. En RAM interne, pas en PSRAM : c'est la
@@ -175,7 +176,7 @@ void boucleUsbd(void*) {
 void epinglerUsbd(void* coeur) {
   const BaseType_t c = (BaseType_t)(intptr_t)coeur;
   s_usbdEpinglee = xTaskCreateStaticPinnedToCore(boucleUsbd, "usbd", sizeof(s_usbdPile), nullptr,
-                                                 configMAX_PRIORITIES - 1, s_usbdPile, &s_usbdTcb, c);
+                                                 s_usbdPriority, s_usbdPile, &s_usbdTcb, c);
   if (s_usbdEpinglee == nullptr) {
     return;   // impossible avec des tampons fournis ; on garde la tache flottante
   }
@@ -679,6 +680,11 @@ void UsbNetService::update() {
   }
 }
 
+void UsbNetService::setTaskPriority(UBaseType_t priority) {
+  s_usbdPriority = priority;
+  if (s_usbdEpinglee != nullptr) vTaskPrioritySet(s_usbdEpinglee, priority);
+}
+
 bool UsbNetService::isLinkUp() const {
   return s_linkUp;
 }
@@ -953,6 +959,7 @@ bool UsbNetService::begin(const UsbNetConfig&) {
   return false;
 }
 void UsbNetService::update() {}
+void UsbNetService::setTaskPriority(UBaseType_t) {}
 bool UsbNetService::isLinkUp() const {
   return false;
 }

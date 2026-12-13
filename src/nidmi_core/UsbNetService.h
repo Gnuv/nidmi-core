@@ -121,6 +121,13 @@ public:
    */
   void update();
 
+  /**
+   * The priority of the usbd task once pinned (default configMAX_PRIORITIES - 1). The usbd task carries the USB
+   * MIDI and the cable's network: an application whose audio must come first sets it under its audio task.
+   * Applied at once if the task is already pinned.
+   */
+  static void setTaskPriority(UBaseType_t priority);
+
   bool isLinkUp() const;
   UsbNetStep lastStep() const;
   UsbNetStats stats() const;
